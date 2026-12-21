@@ -7,7 +7,7 @@
   new IntersectionObserver(e => { visivel = e[0].isIntersecting; if (!visivel) videos.forEach(v => v && tocar(v, false)); }).observe(hero);
 
   // ---------- faixa curva: os cards formam um cilindro visto de dentro ----------
-  const faixa = hero.querySelector('.faixa'), aro = faixa.querySelector('.aro'), cards = [...aro.children];
+  const faixa = hero.querySelector('.faixa'), aro = faixa.querySelector('.aro'), cards = [...aro.children], nome = hero.querySelector('.nome'), cargo = hero.querySelector('.cargo');
   const videos = cards.map(c => c.querySelector('video')), passo = 360 / cards.length;
   // só toca o que está aparecendo na tela; o resto fica pausado e nem é baixado
   function tocar(v, sim) {
@@ -18,7 +18,11 @@
   let ang = 0, vel = 0, larg = 0, persp = 0, arrasto = null, moveu = 0;
   function medir() {
     larg = hero.clientWidth;
-    const P = larg * (larg < 600 ? 1.45 : larg < 900 ? .85 : .52), R = P * 1.15, cw = 2 * R * Math.tan(passo * Math.PI / 360) * .93;
+    // os cards ocupam o vão entre o nome e o cargo: a altura na borda da tela é que manda
+    const topo = nome.offsetTop + nome.offsetHeight * .95, vao = cargo.offsetTop - topo;
+    const alt = vao * (larg < 600 ? .72 : .94), k = 2 * Math.tan(passo * Math.PI / 360) * .95, hk = k * 9 / 16;
+    const sen = Math.min(.93, hk * larg / 2 / alt), P = alt * (.3 + Math.sqrt(1 - sen * sen)) / hk, R = P * 1.15, cw = k * R;
+    faixa.style.top = topo + vao / 2 + 'px';
     persp = P;
     faixa.style.perspective = P + 'px';
     aro.dataset.z = P - R * .3;
@@ -43,11 +47,11 @@
   new ResizeObserver(medir).observe(hero);
   medir();
 
-  faixa.addEventListener('pointerdown', e => { arrasto = e.clientX; moveu = 0; });
+  faixa.addEventListener('pointerdown', e => { arrasto = e.clientX; moveu = 0; vel = 0; });
   addEventListener('pointermove', e => {
     if (arrasto === null) return;
     const d = e.clientX - arrasto; arrasto = e.clientX; moveu += Math.abs(d);
-    vel = -d * 55 / larg * 60; ang += vel / 60;
+    const giro = -d * 74 / persp; ang += giro; vel = Math.max(-40, Math.min(40, giro * 60));
   }, {passive: true});
   const solta = () => { arrasto = null; };
   addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
@@ -91,7 +95,7 @@
     const dt = Math.min(.033, (n - ant) / 1000); ant = n;
     if (!visivel || dt <= 0) return;
 
-    if (arrasto === null) { vel += ((calmo ? 0 : 5) - vel) * (1 - Math.exp(-dt * 2.2)); ang += vel * dt; }
+    if (arrasto === null) { vel += ((calmo ? 0 : 3.4) - vel) * (1 - Math.exp(-dt * 2.2)); ang += vel * dt; }
     girar();
 
     // sem mouse por perto, ele olha em volta sozinho
