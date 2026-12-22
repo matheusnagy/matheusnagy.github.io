@@ -69,7 +69,7 @@
   const av = hero.querySelector('.avatar'), cab = av.querySelector('.cab');
   const pele = criarPele(av, cab.querySelector('img'), cab.querySelector('canvas'));
   let alvo = [0, 0], g = [0, 0], ult = -1e9, deriva = 0, pega = null;
-  const m = {x: 0, y: 0, vx: 0, vy: 0};           // mola: a cabeça estica e volta balançando
+  const m = {x: 0, y: 0, vx: 0, vy: 0, freio: 7};           // mola: a cabeça estica e volta balançando
   addEventListener('pointermove', e => {
     const r = av.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
     ult = performance.now();
@@ -87,7 +87,9 @@
   });
   const larga = e => {
     if (!pega) return;
-    if (e.type === 'pointerup' && Math.hypot(pega[2], pega[3]) < .015) m.vy -= 1.1;   // toque: dá um pulinho
+    const toque = e.type === 'pointerup' && Math.hypot(pega[2], pega[3]) < .015;
+    m.freio = toque || !pele ? 7 : 22;
+    if (toque) m.vy -= 1.1;   // toque: dá um pulinho
     pega = null; av.classList.remove('pega');
     if (pele) pele.solta();
   };
@@ -109,7 +111,7 @@
     g[0] += (alvo[0] - g[0]) * f; g[1] += (alvo[1] - g[1]) * f;
 
     // com a pele elástica a cabeça quase não sai do lugar: quem estica é o rosto
-    const K = pega ? 260 : 190, A = pega ? 24 : 7, q = pele ? .22 : 1;
+    const K = pega ? 260 : 190, A = pega ? 24 : m.freio, q = pele ? .22 : 1;
     m.vx += (((pega ? pega[2] * q : 0) - m.x) * K - m.vx * A) * dt; m.vy += (((pega ? pega[3] * q : 0) - m.y) * K - m.vy * A) * dt;
     m.x += m.vx * dt; m.y += m.vy * dt;
 
@@ -165,7 +167,8 @@
 
     let mao = null, viva = false, sobra = 0;
     function parar() { viva = false; mao = null; for (const a of [x, y, vx, vy]) a.fill(0); av.classList.remove('estica'); }
-    const DT = 1 / 240, MOLA = (2.4 * 2 * Math.PI) ** 2, ATRITO = 4.2, ONDA = 1.5, GOMA = .004;
+    const DT = 1 / 240, MOLA = (3 * 2 * Math.PI) ** 2, ATRITO = 19,   // atrito alto: volta rápido, passa um tico do ponto e para
+       ONDA = 1.5, GOMA = .004;
     function simular() {
       const cx = ONDA / (hx * hx), cy = ONDA / (hy * hy), gx = GOMA / (hx * hx), gy = GOMA / (hy * hy);
       for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k++) {
