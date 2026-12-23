@@ -150,6 +150,14 @@ h1,h2,h3{font-family:var(--disp);font-weight:400;text-transform:uppercase;line-h
 }
 @media (max-width:760px){.gal.scat{columns:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;justify-items:center;padding:10px 0}.gal.scat img{transform:none!important;margin:0;grid-column:auto!important;width:100%}.gal.scat img:nth-child(3):nth-last-child(3){grid-column:1/-1!important;width:calc(50% - 6px)}.tools header p,.aiarea p{text-align:justify;hyphens:auto}.tools header p br,.aiarea p br{display:none}.vids{grid-template-columns:1fr}.vids .vid{grid-column:auto!important;transform:none!important}.shorts{grid-template-columns:repeat(2,1fr);padding:0}.shorts .vid{transform:none!important}}@media (hover:none){.peek{display:none}}
 .top,.marq,.cta .go,.ph,.play,.fac .snd{background-image:linear-gradient(var(--acid),var(--acid))}.cta .go:hover{background-image:linear-gradient(var(--bone),var(--bone))}
+/* campanhas: vídeo clicado amplia no centro, sobre os outros */
+#p-campanhas .fac video{cursor:zoom-in}#p-campanhas .fac video:focus-visible{outline:3px solid var(--acid);outline-offset:-3px}
+.vid.vago{aspect-ratio:16/9;align-self:start}.vid.short.vago{aspect-ratio:9/16}
+.fac.zoom{--w:min(92vw,1280px,calc(84vh*16/9));position:fixed;inset:0;margin:auto;width:var(--w);height:calc(var(--w)*9/16);max-width:none;max-height:none;transform-origin:0 0;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+.short .fac.zoom{--w:min(88vw,calc(86vh*9/16));height:calc(var(--w)*16/9)}
+#p-campanhas .fac.zoom video{cursor:zoom-out}.fac.zoom .snd{pointer-events:auto;cursor:pointer}
+.fac.zoom::backdrop{background:rgba(6,7,4,.78);animation:fundo .4s var(--ease)}.fac.zoom.saindo::backdrop{opacity:0;transition:opacity .3s}@keyframes fundo{from{opacity:0}}
+.fac .fx{position:absolute;right:10px;top:10px;width:44px;height:44px;padding:10px;border:0;background:var(--acid);color:var(--bk);cursor:pointer}.fac .fx svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}.fac .fx:focus-visible{outline:3px solid var(--bone);outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:1ms!important}.cta h2 .ln span{transform:none}}
 </style></head><body>
 <header class="top lbl"><span>Portfólio</span><nav aria-label="Seções"><a href="#trabalhos">Trabalhos</a><a href="#ferramentas">Softwares</a><a href="#contato">Contato</a></nav></header>
@@ -229,7 +237,39 @@ document.querySelectorAll('.proj').forEach(li=>{
  const b=li.querySelector('.row'),panel=li.querySelector('.panel');
  b.addEventListener('click',()=>{const o=li.classList.toggle('open');b.setAttribute('aria-expanded',o);panel.inert=!o;li.querySelectorAll('.fac.loc video').forEach(v=>{if(o){v.currentTime=0;v.play().catch(()=>{})}else{v.pause();v.muted=true;v.parentNode.classList.remove('snd-on')}});if(o){const ir=()=>b.scrollIntoView({behavior:'smooth',block:'start'});let mexeu=false;const m=()=>{mexeu=true};['wheel','touchmove','keydown','pointerdown'].forEach(k=>addEventListener(k,m,{once:true,passive:true}));setTimeout(ir,50);setTimeout(()=>{if(!mexeu&&o===li.classList.contains('open')&&Math.abs(b.getBoundingClientRect().top)>4)ir()},1000)}});
 });
-document.addEventListener('click',e=>{const lv=e.target.closest('.fac.loc video');if(lv){if(lv.dataset.a){lv.muted=!lv.muted;lv.parentNode.classList.toggle('snd-on',!lv.muted)}if(lv.paused)lv.play().catch(()=>{});return}});
+document.addEventListener('click',e=>{const lv=e.target.closest('.fac.loc video');if(lv&&!lv.closest('.amplia')){if(lv.dataset.a){lv.muted=!lv.muted;lv.parentNode.classList.toggle('snd-on',!lv.muted)}if(lv.paused)lv.play().catch(()=>{});return}});
+// campanhas: o vídeo clicado cresce até o centro da tela, por cima dos outros
+const camp=document.getElementById('p-campanhas');
+if(camp&&HTMLElement.prototype.showPopover){
+ camp.classList.add('amplia');
+ const T=matchMedia('(prefers-reduced-motion:reduce)').matches?1:480,EASE='cubic-bezier(.2,.8,.2,1)';
+ const fx=document.createElement('button');fx.type='button';fx.className='fx';fx.setAttribute('aria-label','Fechar vídeo ampliado');fx.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+ let at=null,sy0=0;
+ const som=(f,sim)=>{const v=f.querySelector('video');if(!v.dataset.a)return;v.muted=!sim;f.classList.toggle('snd-on',sim)};
+ // leva o vídeo ampliado do/para o lugar dele na grade
+ const voo=(f,r,volta)=>{const z=f.getBoundingClientRect(),q=`translate(${r.left-z.left}px,${r.top-z.top}px) scale(${r.width/z.width},${r.height/z.height})`;return f.animate({transform:volta?['none',q]:[q,'none']},{duration:volta?T*.75:T,easing:EASE,fill:volta?'forwards':'none'})};
+ const abre=f=>{
+  if(at)return;at=f;sy0=scrollY;const r=f.getBoundingClientRect(),v=f.querySelector('video');
+  camp.querySelectorAll('.fac.snd-on').forEach(o=>som(o,false));
+  f.parentNode.classList.add('vago');f.popover='manual';f.classList.add('zoom');f.append(fx);f.showPopover();
+  voo(f,r,false);som(f,true);if(v.paused)v.play().catch(()=>{});fx.focus({preventScroll:true});
+ };
+ const fecha=()=>{
+  const f=at;if(!f||f.classList.contains('saindo'))return;f.classList.add('saindo');som(f,false);
+  const a=voo(f,f.parentNode.getBoundingClientRect(),true);
+  a.onfinish=()=>{f.hidePopover();f.removeAttribute('popover');f.classList.remove('zoom','saindo');f.parentNode.classList.remove('vago');fx.remove();a.cancel();at=null;f.querySelector('video').focus({preventScroll:true})};
+ };
+ camp.querySelectorAll('.fac.loc video').forEach(v=>{v.tabIndex=0;v.setAttribute('role','button');v.setAttribute('aria-label','Ampliar vídeo')});
+ addEventListener('click',e=>{
+  if(at){e.preventDefault();e.stopPropagation();if(e.target.closest('.snd')&&at.contains(e.target))som(at,at.querySelector('video').muted);else fecha();return}
+  const v=e.target.closest('#p-campanhas .fac.loc video');if(v)abre(v.parentNode);
+ },true);
+ addEventListener('keydown',e=>{
+  if(at){if(e.key==='Escape')fecha();else if(e.key==='Tab')e.preventDefault();return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('#p-campanhas .fac.loc video')){e.preventDefault();abre(e.target.parentNode)}
+ });
+ addEventListener('scroll',()=>{if(at&&Math.abs(scrollY-sy0)>120)fecha()},{passive:true});
+}
 })();</script>
 <script src="topo.js?v=4" defer></script>
 </body></html>
